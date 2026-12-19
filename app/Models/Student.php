@@ -1,0 +1,194 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Student extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    public const STATUSES = [
+        'aktif' => 'Aktif',
+        'nonaktif' => 'Nonaktif',
+        'lulus' => 'Lulus',
+    ];
+
+    protected $fillable = [
+        'nis', 'nisn', 'nik', 'nama', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir',
+        'alamat', 'telepon', 'nama_ayah', 'nama_ibu', 'nama_wali', 'asal_sekolah',
+        'paket', 'kelas', 'tahun_ajaran', 'status', 'tahun_lulus', 'last_promotion_year', 'catatan',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal_lahir' => 'date',
+            'kelas' => 'integer',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        // Aturan paket ditegakkan di backend: paket selalu mengikuti kelas.
+        static::saving(function (Student $student) {
+            if ($student->kelas) {
+                $student->paket = self::paketForKelas((int) $student->kelas);
+            }
+        });
+    }
+
+    public static function paketForKelas(int $kelas): string
+    {
+        return $kelas <= 9 ? 'B' : 'C';
+    }
+
+    public static function kelasOptions(): array
+    {
+        return array_merge(...array_values(config('pokjar.packages')));
+    }
+
+    public static function currentAcademicYear(): string
+    {
+        $now = now();
+        $start = $now->month >= 7 ? $now->year : $now->year - 1;
+
+        return $start.'/'.($start + 1);
+    }
+
+    /* ---------------- Relations ---------------- */
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(StudentDocument::class);
+    }
+
+    public function mark(): HasOne
+    {
+        return $this->hasOne(StudentMark::class);
+    }
+
+    public function histories(): HasMany
+    {
+        return $this->hasMany(ClassHistory::class)->latest('id');
+    }
+
+    /* ---------------- Scopes ---------------- */
+
+    public function scopeActive(Builder $q): Builder
+    {
+        return $q->where('status', 'aktif');
+    }
+
+    public function scopeSearch(Builder $q, ?string $term): Builder
+    {
+        $term = trim((string) $term);
+        if ($term === '') {
+            return $q;
+        }
+        $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $term).'%';
+
+        return $q->where(function (Builder $w) use ($like) {
+            $w->where('nama', 'like', $like)
+                ->orWhere('nis', 'like', $like)
+                ->orWhere('nisn', 'like', $like)
+                ->orWhere('nik', 'like', $like)
+                ->orWhere('nama_ayah', 'like', $like)
+                ->orWhere('nama_ibu', 'like', $like)
+                ->orWhere('telepon', 'like', $like);
+        });
+    }
+
+    /** Filter kelengkapan dokumen: lengkap | kurang | belum_lengkap | belum_tersedia */
+    public function scopeDocStatus(Builder $q, ?string $status): Builder
+    {
+        if (! in_array($status, ['lengkap', 'kurang', 'belum_lengkap', 'belum_tersedia'], true)) {
+            return $q;
+        }
+        $required = self::requiredDocTypes();
+        $in = implode(',', array_fill(0, count($required), '?'));
+        $sub = "(select count(*) from student_documents where student_documents.student_id = students.id and student_documents.type in ($in))";
+
+        return match ($status) {
+            'lengkap' => $q->whereRaw("$sub >= ?", [...$required, count($required)]),
+            'kurang' => $q->whereRaw("$sub < ?", [...$required, count($required)]),
+            'belum_tersedia' => $q->whereRaw("$sub = 0", $required),
+            default => $q->whereRaw("$sub > 0 and $sub < ?", [...$required, ...$required, count($required)]),
+        };
+    }
+
+    public function scopeIncompleteDocs(Builder $q): Builder
+    {
+        $required = self::requiredDocTypes();
+        $in = implode(',', array_fill(0, count($required), '?'));
+        $sub = "(select count(*) from student_documents where student_documents.student_id = students.id and student_documents.type in ($in))";
+
+        return $q->whereRaw("$sub < ?", [...$required, count($required)]);
+    }
+
+    public function scopeWithDocCount(Builder $q): Builder
+    {
+        return $q->withCount(['documents as required_docs_count' => fn ($d) => $d->whereIn('type', self::requiredDocTypes())]);
+    }
+
+    public static function requiredDocTypes(): array
+    {
+        return array_keys(array_filter(config('pokjar.documents'), fn ($d) => $d['required']));
+    }
+
+    /* ---------------- Accessors ---------------- */
+
+    public function getFeeAttribute(): int
+    {
+        return $this->status === 'aktif' ? (int) config('pokjar.fees.'.$this->paket, 0) : 0;
+    }
+
+    public function getRequiredDocsCountAttribute(): int
+    {
+        if (array_key_exists('required_docs_count', $this->attributes)) {
+            return (int) $this->attributes['required_docs_count'];
+        }
+
+        return $this->documents->whereIn('type', self::requiredDocTypes())->count();
+    }
+
+    public function getDocPercentAttribute(): int
+    {
+        $total = count(self::requiredDocTypes());
+
+        return $total ? (int) round($this->required_docs_count / $total * 100) : 100;
+    }
+
+    /** lengkap | belum_lengkap | belum_tersedia */
+    public function getDocStatusAttribute(): string
+    {
+        $c = $this->required_docs_count;
+
+        return $c >= count(self::requiredDocTypes()) ? 'lengkap' : ($c === 0 ? 'belum_tersedia' : 'belum_lengkap');
+    }
+
+    public function getDocStatusLabelAttribute(): string
+    {
+        return ['lengkap' => 'Lengkap', 'belum_lengkap' => 'Belum lengkap', 'belum_tersedia' => 'Belum tersedia'][$this->doc_status];
+    }
+
+    public function getKelasLabelAttribute(): string
+    {
+        return 'Kelas '.$this->kelas;
+    }
+
+    public function getPaketLabelAttribute(): string
+    {
+        return 'Paket '.$this->paket;
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return self::STATUSES[$this->status] ?? $this->status;
+    }
+}

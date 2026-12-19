@@ -1,0 +1,78 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+    --color-navy-50: #eef3fb;
+    --color-navy-100: #d9e4f5;
+    --color-navy-200: #b6caea;
+    --color-navy-300: #86a6d9;
+    --color-navy-400: #5580c4;
+    --color-navy-500: #3563ad;
+    --color-navy-600: #264e92;
+    --color-navy-700: #1f4077;
+    --color-navy-800: #1b3562;
+    --color-navy-900: #112347;
+    --color-navy-950: #0a1630;
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset;
+}
+
+@layer base {
+    html { -webkit-text-size-adjust: 100%; }
+    body { @apply bg-slate-50 text-slate-800 antialiased; }
+    [x-cloak] { display: none !important; }
+    button:not(:disabled), [role='button']:not(:disabled) { cursor: pointer; }
+}
+
+@layer components {
+    .card { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
+    .card-header { @apply flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4; }
+    .card-title { @apply text-base font-semibold text-slate-900; }
+    .card-body { @apply p-5; }
+
+    .btn-primary { @apply btn bg-navy-800 text-white shadow-sm hover:bg-navy-700 focus-visible:ring-navy-500; }
+    .btn-blue { @apply btn bg-blue-600 text-white shadow-sm hover:bg-blue-500 focus-visible:ring-blue-500; }
+    .btn-secondary { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-slate-400; }
+    .btn-danger { @apply btn bg-red-600 text-white shadow-sm hover:bg-red-500 focus-visible:ring-red-500; }
+    .btn-success { @apply btn bg-emerald-600 text-white shadow-sm hover:bg-emerald-500 focus-visible:ring-emerald-500; }
+    .btn-sm { @apply px-3 py-1.5 text-xs; }
+    .btn-icon { @apply inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-navy-800; }
+
+    .label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
+    .input { @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100; }
+    .input-error { @apply border-red-400 focus:border-red-500 focus:ring-red-500/20; }
+    .help { @apply mt-1 text-xs text-slate-500; }
+    .error-text { @apply mt-1 text-xs font-medium text-red-600; }
+
+    .badge-green { @apply badge bg-emerald-50 text-emerald-700 ring-emerald-600/20; }
+    .badge-yellow { @apply badge bg-amber-50 text-amber-700 ring-amber-600/20; }
+    .badge-red { @apply badge bg-red-50 text-red-700 ring-red-600/20; }
+    .badge-blue { @apply badge bg-blue-50 text-blue-700 ring-blue-600/20; }
+    .badge-gray { @apply badge bg-slate-100 text-slate-600 ring-slate-500/20; }
+    .badge-navy { @apply badge bg-navy-50 text-navy-800 ring-navy-600/20; }
+
+    .table-wrap { @apply overflow-x-auto; }
+    .table-base { @apply w-full min-w-full text-left text-sm; }
+    .table-base thead th { @apply whitespace-nowrap border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500; }
+    .table-base tbody td { @apply border-b border-slate-100 px-4 py-3 align-middle text-slate-700; }
+    .table-base tbody tr:hover { @apply bg-slate-50/70; }
+    .table-base tbody tr:last-child td { @apply border-b-0; }
+
+    .nav-link { @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-navy-100 transition hover:bg-white/10 hover:text-white; }
+    .nav-link-active { @apply bg-white/15 text-white shadow-inner; }
+}
+
+@media print {
+    .no-print { display: none !important; }
+}
