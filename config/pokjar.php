@@ -13,11 +13,14 @@ return [
 
     'logo' => 'images/logo_PKBM-removebg-preview.png',
 
-    // Biaya per siswa aktif (Rupiah)
+    // Biaya per siswa aktif berusia di bawah batas maksimal (Rupiah)
     'fees' => [
         'B' => 50000,
         'C' => 75000,
     ],
+
+    // Batas usia (eksklusif) untuk perhitungan total pendapatan: hanya usia < 25 tahun yang masuk pendapatan
+    'revenue_max_age' => 25,
 
     // Kelas per paket
     'packages' => [

@@ -23,12 +23,12 @@
     <x-stat-card label="Total Siswa" :value="number_format($d['total'], 0, ',', '.')" icon="users" color="navy" :href="route('students.index')" hint="Seluruh data siswa" />
     <x-stat-card label="Siswa Paket B" :value="number_format($d['paket_b'], 0, ',', '.')" icon="cap" color="blue" :href="route('students.index', ['paket' => 'B'])" hint="Kelas 7, 8, 9" />
     <x-stat-card label="Siswa Paket C" :value="number_format($d['paket_c'], 0, ',', '.')" icon="cap" color="indigo" :href="route('students.index', ['paket' => 'C'])" hint="Kelas 10, 11, 12" />
-    <x-stat-card label="Siswa Aktif" :value="number_format($d['aktif'], 0, ',', '.')" icon="check" color="green" :href="route('students.index', ['status' => 'aktif'])" hint="Dihitung dalam pendapatan" />
+    <x-stat-card label="Siswa Aktif" :value="number_format($d['aktif'], 0, ',', '.')" icon="check" color="green" :href="route('students.index', ['status' => 'aktif'])" :hint="'Usia < '.\App\Models\Student::revenueMaxAge().' th masuk pendapatan'" />
     <x-stat-card label="Siswa Lulus" :value="number_format($d['lulus'], 0, ',', '.')" icon="cap" color="blue" :href="route('students.index', ['status' => 'lulus'])" hint="Riwayat tetap tersimpan" />
     <x-stat-card label="Dokumen Belum Lengkap" :value="number_format($d['doc_incomplete'], 0, ',', '.')" icon="document" color="yellow" :href="route('students.index', ['doc' => 'kurang'])" hint="Siswa dengan dokumen kurang" />
     <x-stat-card label="Siswa Ditandai" :value="number_format($d['marked_count'], 0, ',', '.')" icon="star" color="yellow" :href="route('students.index', ['marked' => 1])" hint="Penanda tersimpan di database" />
     @if ($isAdmin)
-        <x-stat-card label="Total Pendapatan" :value="'Rp'.number_format($rev['total'], 0, ',', '.')" icon="money" color="green" :hint="'B: Rp'.number_format($rev['pendapatan_b'], 0, ',', '.').' · C: Rp'.number_format($rev['pendapatan_c'], 0, ',', '.')" />
+        <x-stat-card label="Total Pendapatan" :value="'Rp'.number_format($rev['total'], 0, ',', '.')" icon="money" color="green" :hint="'Usia < '.\App\Models\Student::revenueMaxAge().' th · B: Rp'.number_format($rev['pendapatan_b'], 0, ',', '.').' · C: Rp'.number_format($rev['pendapatan_c'], 0, ',', '.')" />
     @else
         <x-stat-card label="Siswa Nonaktif" :value="number_format($d['nonaktif'], 0, ',', '.')" icon="users" color="red" :href="route('students.index', ['status' => 'nonaktif'])" hint="Tidak dihitung aktif" />
     @endif
@@ -73,7 +73,7 @@
                         <td><span class="badge-navy">Paket {{ $r['paket'] }}</span></td>
                         <td class="text-right">{{ $r['total'] }}</td>
                         <td class="text-right">{{ $r['aktif'] }}</td>
-                        @if($isAdmin)<td class="text-right">Rp{{ number_format($r['aktif'] * config('pokjar.fees.'.$r['paket']), 0, ',', '.') }}</td>@endif
+                        @if($isAdmin)<td class="text-right">Rp{{ number_format($r['pendapatan'], 0, ',', '.') }}</td>@endif
                     </tr>
                 @endforeach
                 </tbody>

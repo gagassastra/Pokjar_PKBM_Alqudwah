@@ -17,6 +17,7 @@ class StudentFactory extends Factory
         return [
             'nama' => fake()->name(),
             'jenis_kelamin' => fake()->randomElement(['L', 'P']),
+            'tanggal_lahir' => fake()->dateTimeBetween('-22 years', '-13 years')->format('Y-m-d'),
             'kelas' => $kelas,
             'paket' => Student::paketForKelas($kelas),
             'tahun_ajaran' => '2025/2026',
@@ -32,5 +33,12 @@ class StudentFactory extends Factory
     public function status(string $status): static
     {
         return $this->state(fn () => ['status' => $status]);
+    }
+
+    public function age(int $years): static
+    {
+        return $this->state(fn () => [
+            'tanggal_lahir' => now()->startOfDay()->subYearsNoOverflow($years)->toDateString(),
+        ]);
     }
 }

@@ -7,24 +7,28 @@ use Illuminate\Database\Eloquent\Builder;
 
 class StatsService
 {
-    /** Pendapatan = jumlah siswa AKTIF per paket x biaya paket. */
+    /** Pendapatan = jumlah siswa AKTIF berusia di bawah batas maksimal per paket x biaya paket. */
     public function revenue(?Builder $query = null): array
     {
         $query ??= Student::query();
-        $counts = (clone $query)->where('status', 'aktif')->selectRaw('paket, count(*) as total')->groupBy('paket')->pluck('total', 'paket');
-        $b = (int) ($counts['B'] ?? 0);
-        $c = (int) ($counts['C'] ?? 0);
+        $counts = (clone $query)->revenueEligible()->selectRaw('paket, count(*) as total')->groupBy('paket')->pluck('total', 'paket');
+
+        return $this->summarizeRevenue((int) ($counts['B'] ?? 0), (int) ($counts['C'] ?? 0));
+    }
+
+    public function summarizeRevenue(int $countB, int $countC): array
+    {
         $feeB = (int) config('pokjar.fees.B');
         $feeC = (int) config('pokjar.fees.C');
 
         return [
-            'aktif_b' => $b,
-            'aktif_c' => $c,
+            'aktif_b' => $countB,
+            'aktif_c' => $countC,
             'fee_b' => $feeB,
             'fee_c' => $feeC,
-            'pendapatan_b' => $b * $feeB,
-            'pendapatan_c' => $c * $feeC,
-            'total' => $b * $feeB + $c * $feeC,
+            'pendapatan_b' => $countB * $feeB,
+            'pendapatan_c' => $countC * $feeC,
+            'total' => $countB * $feeB + $countC * $feeC,
         ];
     }
 
@@ -34,15 +38,20 @@ class StatsService
         $byPaket = Student::query()->selectRaw('paket, count(*) as total')->groupBy('paket')->pluck('total', 'paket');
         $byKelas = Student::query()->selectRaw('kelas, count(*) as total')->groupBy('kelas')->pluck('total', 'kelas');
         $byKelasAktif = Student::active()->selectRaw('kelas, count(*) as total')->groupBy('kelas')->pluck('total', 'kelas');
+        $byKelasPendapatan = Student::revenueEligible()->selectRaw('kelas, count(*) as total')->groupBy('kelas')->pluck('total', 'kelas');
         $byYear = Student::query()->whereNotNull('tahun_ajaran')->selectRaw('tahun_ajaran, count(*) as total')->groupBy('tahun_ajaran')->orderBy('tahun_ajaran')->pluck('total', 'tahun_ajaran');
 
         $kelasRows = [];
         foreach (Student::kelasOptions() as $k) {
+            $paket = Student::paketForKelas($k);
+            $eligible = (int) ($byKelasPendapatan[$k] ?? 0);
             $kelasRows[] = [
                 'kelas' => $k,
-                'paket' => Student::paketForKelas($k),
+                'paket' => $paket,
                 'total' => (int) ($byKelas[$k] ?? 0),
                 'aktif' => (int) ($byKelasAktif[$k] ?? 0),
+                'pendapatan_count' => $eligible,
+                'pendapatan' => $eligible * (int) config('pokjar.fees.'.$paket),
             ];
         }
 

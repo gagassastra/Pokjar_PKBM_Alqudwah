@@ -61,6 +61,16 @@ class Student extends Model
         return $start.'/'.($start + 1);
     }
 
+    public static function revenueMaxAge(): int
+    {
+        return (int) config('pokjar.revenue_max_age', 25);
+    }
+
+    public static function revenueBirthdateCutoff(): string
+    {
+        return now()->startOfDay()->subYearsNoOverflow(self::revenueMaxAge())->toDateString();
+    }
+
     /* ---------------- Relations ---------------- */
 
     public function documents(): HasMany
@@ -83,6 +93,14 @@ class Student extends Model
     public function scopeActive(Builder $q): Builder
     {
         return $q->where('status', 'aktif');
+    }
+
+    /** Siswa aktif yang memenuhi batas usia untuk dihitung ke total pendapatan. */
+    public function scopeRevenueEligible(Builder $q): Builder
+    {
+        return $q->where('status', 'aktif')
+            ->whereNotNull('tanggal_lahir')
+            ->whereDate('tanggal_lahir', '>', self::revenueBirthdateCutoff());
     }
 
     public function scopeSearch(Builder $q, ?string $term): Builder
@@ -143,9 +161,36 @@ class Student extends Model
 
     /* ---------------- Accessors ---------------- */
 
+    public function getAgeAttribute(): ?int
+    {
+        return $this->tanggal_lahir?->age;
+    }
+
+    public function isRevenueEligible(): bool
+    {
+        return $this->status === 'aktif'
+            && $this->tanggal_lahir !== null
+            && $this->tanggal_lahir->toDateString() > self::revenueBirthdateCutoff();
+    }
+
+    public function getRevenueExclusionReasonAttribute(): ?string
+    {
+        if ($this->isRevenueEligible()) {
+            return null;
+        }
+        if ($this->status !== 'aktif') {
+            return $this->status_label;
+        }
+        if ($this->tanggal_lahir === null) {
+            return 'tanggal lahir belum diisi';
+        }
+
+        return 'usia '.$this->age.' tahun, batas < '.self::revenueMaxAge().' tahun';
+    }
+
     public function getFeeAttribute(): int
     {
-        return $this->status === 'aktif' ? (int) config('pokjar.fees.'.$this->paket, 0) : 0;
+        return $this->isRevenueEligible() ? (int) config('pokjar.fees.'.$this->paket, 0) : 0;
     }
 
     public function getRequiredDocsCountAttribute(): int

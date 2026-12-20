@@ -61,7 +61,7 @@
                 <div class="input bg-slate-50 text-slate-700">
                     Paket B: Rp{{ number_format(config('pokjar.fees.B'), 0, ',', '.') }} · Paket C: Rp{{ number_format(config('pokjar.fees.C'), 0, ',', '.') }}
                 </div>
-                <p class="help">Biaya hanya dihitung untuk siswa berstatus aktif.</p>
+                <p class="help">Biaya hanya dihitung untuk siswa berstatus aktif dengan usia di bawah {{ \App\Models\Student::revenueMaxAge() }} tahun (tanggal lahir terisi).</p>
             </div>
             <div>
                 <span class="label">Kelengkapan dokumen</span>

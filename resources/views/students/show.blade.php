@@ -54,7 +54,7 @@
             <div class="mt-2"><x-doc-badge :student="$student" /></div></div>
         <div class="border-t border-slate-100 p-5 sm:border-l sm:border-t-0"><p class="text-xs font-medium uppercase text-slate-500">Biaya</p>
             <p class="mt-1 text-lg font-bold text-slate-900">Rp{{ number_format(config('pokjar.fees.'.$student->paket), 0, ',', '.') }}</p>
-            <p class="text-xs text-slate-500">{{ $student->status === 'aktif' ? 'Dihitung (siswa aktif)' : 'Tidak dihitung ('.$student->status_label.')' }}</p></div>
+            <p class="text-xs text-slate-500">{{ $student->isRevenueEligible() ? 'Dihitung (aktif, usia '.$student->age.' tahun)' : 'Tidak dihitung ('.$student->revenue_exclusion_reason.')' }}</p></div>
         <div class="border-t border-slate-100 p-5 sm:border-l sm:border-t-0"><p class="text-xs font-medium uppercase text-slate-500">Tahun ajaran</p>
             <p class="mt-1 text-lg font-bold text-slate-900">{{ $fmt($student->tahun_ajaran) }}</p>
             @if ($student->status === 'lulus')<p class="text-xs text-slate-500">Lulus: {{ $fmt($student->tahun_lulus) }}</p>@endif</div>
@@ -78,7 +78,7 @@
             @foreach ([
                 'NIS / Nomor induk' => $student->nis, 'NISN' => $student->nisn, 'NIK' => $student->nik,
                 'Nama lengkap' => $student->nama, 'Jenis kelamin' => $student->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan',
-                'Tempat lahir' => $student->tempat_lahir, 'Tanggal lahir' => $student->tanggal_lahir?->translatedFormat('d F Y'),
+                'Tempat lahir' => $student->tempat_lahir, 'Tanggal lahir' => $student->tanggal_lahir ? $student->tanggal_lahir->translatedFormat('d F Y').' ('.$student->age.' tahun)' : null,
                 'Nomor telepon' => $student->telepon, 'Nama ayah' => $student->nama_ayah, 'Nama ibu' => $student->nama_ibu, 'Nama wali' => $student->nama_wali,
             ] as $label => $val)
                 <div><dt class="text-xs font-medium uppercase text-slate-500">{{ $label }}</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ $fmt($val) }}</dd></div>
@@ -103,7 +103,7 @@
     <div x-cloak x-show="tab === 'administrasi'" class="card">
         <dl class="grid gap-x-6 gap-y-5 p-5 sm:grid-cols-2 lg:grid-cols-3">
             <div><dt class="text-xs font-medium uppercase text-slate-500">Biaya paket</dt><dd class="mt-1 text-sm font-medium text-slate-900">Rp{{ number_format(config('pokjar.fees.'.$student->paket), 0, ',', '.') }}</dd></div>
-            <div><dt class="text-xs font-medium uppercase text-slate-500">Dihitung sebagai pendapatan</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ $student->status === 'aktif' ? 'Ya — Rp'.number_format($student->fee, 0, ',', '.') : 'Tidak' }}</dd></div>
+            <div><dt class="text-xs font-medium uppercase text-slate-500">Dihitung sebagai pendapatan</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ $student->isRevenueEligible() ? 'Ya — Rp'.number_format($student->fee, 0, ',', '.') : 'Tidak ('.$student->revenue_exclusion_reason.')' }}</dd></div>
             <div><dt class="text-xs font-medium uppercase text-slate-500">Kelengkapan dokumen</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ $student->doc_percent }}% — {{ $student->doc_status_label }}</dd></div>
             <div><dt class="text-xs font-medium uppercase text-slate-500">Status penanda</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ $student->mark ? 'Ditandai oleh '.($student->mark->user->name ?? '-').' ('.$student->mark->created_at->translatedFormat('d M Y').')' : 'Tidak ditandai' }}</dd></div>
             <div><dt class="text-xs font-medium uppercase text-slate-500">Dibuat</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ $student->created_at->translatedFormat('d F Y H:i') }}</dd></div>

@@ -93,21 +93,21 @@ class ReportService
                 'Belum tersedia' => $students->where('doc_status', 'belum_tersedia')->count(),
             ];
         } elseif ($type === 'pendapatan') {
-            $columns = ['No', 'NIS', 'Nama Lengkap', 'Paket', 'Kelas', 'Tahun Ajaran', 'Status', 'Biaya (Rp)'];
+            $maxAge = Student::revenueMaxAge();
+            $columns = ['No', 'NIS', 'Nama Lengkap', 'Usia', 'Paket', 'Kelas', 'Tahun Ajaran', 'Status', 'Biaya (Rp)'];
             foreach ($students as $s) {
-                $rows[] = [++$i, $s->nis ?: '-', $s->nama, $s->paket_label, $s->kelas, $s->tahun_ajaran ?: '-', $s->status_label, $s->fee];
+                $usia = $s->tanggal_lahir ? $s->age.' tahun' : 'Belum diisi';
+                $rows[] = [++$i, $s->nis ?: '-', $s->nama, $usia, $s->paket_label, $s->kelas, $s->tahun_ajaran ?: '-', $s->status_label, $s->fee];
             }
-            $feeB = (int) config('pokjar.fees.B');
-            $feeC = (int) config('pokjar.fees.C');
-            $cb = $students->where('paket', 'B')->where('status', 'aktif')->count();
-            $cc = $students->where('paket', 'C')->where('status', 'aktif')->count();
-            $rev = [
-                'aktif_b' => $cb, 'aktif_c' => $cc, 'fee_b' => $feeB, 'fee_c' => $feeC,
-                'pendapatan_b' => $cb * $feeB, 'pendapatan_c' => $cc * $feeC, 'total' => $cb * $feeB + $cc * $feeC,
-            ];
+            $eligible = $students->filter(fn (Student $s) => $s->isRevenueEligible());
+            $cb = $eligible->where('paket', 'B')->count();
+            $cc = $eligible->where('paket', 'C')->count();
+            $excluded = $students->count() - $eligible->count();
+            $rev = $this->stats->summarizeRevenue($cb, $cc);
             $summary = [
-                'Siswa aktif Paket B' => $rev['aktif_b'].' x Rp'.number_format($rev['fee_b'], 0, ',', '.').' = Rp'.number_format($rev['pendapatan_b'], 0, ',', '.'),
-                'Siswa aktif Paket C' => $rev['aktif_c'].' x Rp'.number_format($rev['fee_c'], 0, ',', '.').' = Rp'.number_format($rev['pendapatan_c'], 0, ',', '.'),
+                'Siswa aktif (< '.$maxAge.' th) Paket B' => $rev['aktif_b'].' x Rp'.number_format($rev['fee_b'], 0, ',', '.').' = Rp'.number_format($rev['pendapatan_b'], 0, ',', '.'),
+                'Siswa aktif (< '.$maxAge.' th) Paket C' => $rev['aktif_c'].' x Rp'.number_format($rev['fee_c'], 0, ',', '.').' = Rp'.number_format($rev['pendapatan_c'], 0, ',', '.'),
+                'Tidak dihitung (usia >= '.$maxAge.' th / tgl lahir kosong)' => $excluded.' siswa',
                 'Total pendapatan' => 'Rp'.number_format($rev['total'], 0, ',', '.'),
             ];
         } else {

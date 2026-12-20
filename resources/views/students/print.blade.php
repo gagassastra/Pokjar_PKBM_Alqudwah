@@ -55,7 +55,7 @@
     <tr><th>NISN</th><td>{{ $fmt($student->nisn) }}</td></tr>
     <tr><th>NIK</th><td>{{ $fmt($student->nik) }}</td></tr>
     <tr><th>Jenis kelamin</th><td>{{ $student->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' }}</td></tr>
-    <tr><th>Tempat, tanggal lahir</th><td>{{ $fmt($student->tempat_lahir) }}, {{ $student->tanggal_lahir?->translatedFormat('d F Y') ?? '-' }}</td></tr>
+    <tr><th>Tempat, tanggal lahir</th><td>{{ $fmt($student->tempat_lahir) }}, {{ $student->tanggal_lahir ? $student->tanggal_lahir->translatedFormat('d F Y').' ('.$student->age.' tahun)' : '-' }}</td></tr>
     <tr><th>Alamat</th><td>{{ $fmt($student->alamat) }}</td></tr>
     <tr><th>Nomor telepon</th><td>{{ $fmt($student->telepon) }}</td></tr>
     <tr><th>Nama ayah</th><td>{{ $fmt($student->nama_ayah) }}</td></tr>
@@ -73,7 +73,7 @@
 
 <h2>C. Informasi Administrasi</h2>
 <table class="data">
-    <tr><th>Biaya paket</th><td>Rp{{ number_format(config('pokjar.fees.'.$student->paket), 0, ',', '.') }} {{ $student->status === 'aktif' ? '(dihitung)' : '(tidak dihitung)' }}</td></tr>
+    <tr><th>Biaya paket</th><td>Rp{{ number_format(config('pokjar.fees.'.$student->paket), 0, ',', '.') }} ({{ $student->isRevenueEligible() ? 'dihitung' : 'tidak dihitung — '.$student->revenue_exclusion_reason }})</td></tr>
     <tr><th>Kelengkapan dokumen</th><td>{{ $student->doc_percent }}% — {{ $student->doc_status_label }}</td></tr>
     <tr><th>Catatan</th><td>{{ $fmt($student->catatan) }}</td></tr>
 </table>
