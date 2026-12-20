@@ -46,13 +46,18 @@ class StudentTest extends TestCase
     public function test_validation(): void
     {
         $this->actingAs(User::factory()->create());
-        $this->post('/siswa', [])->assertSessionHasErrors(['nama', 'jenis_kelamin', 'kelas', 'tahun_ajaran', 'status']);
+        $this->post('/siswa', [])->assertSessionHasErrors(['nama', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir', 'kelas', 'tahun_ajaran', 'status']);
+        $this->post('/siswa', $this->payload(['tempat_lahir' => '   ', 'tanggal_lahir' => '']))->assertSessionHasErrors(['tempat_lahir', 'tanggal_lahir']);
         $this->post('/siswa', $this->payload(['kelas' => 6]))->assertSessionHasErrors('kelas');
         $this->post('/siswa', $this->payload(['nisn' => '123']))->assertSessionHasErrors('nisn');
         $this->post('/siswa', $this->payload(['tahun_ajaran' => '2025/2030']))->assertSessionHasErrors('tahun_ajaran');
 
         $this->post('/siswa', $this->payload());
         $this->post('/siswa', $this->payload(['nama' => 'Lain']))->assertSessionHasErrors(['nisn', 'nik']);
+
+        $existing = Student::firstOrFail();
+        $this->put("/siswa/{$existing->id}", $this->payload(['tempat_lahir' => '', 'tanggal_lahir' => null]))
+            ->assertSessionHasErrors(['tempat_lahir', 'tanggal_lahir']);
     }
 
     public function test_edit_and_view_detail(): void

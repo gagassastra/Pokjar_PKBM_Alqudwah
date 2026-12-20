@@ -17,6 +17,7 @@ class StudentFactory extends Factory
         return [
             'nama' => fake()->name(),
             'jenis_kelamin' => fake()->randomElement(['L', 'P']),
+            'tempat_lahir' => fake()->city(),
             'tanggal_lahir' => fake()->dateTimeBetween('-22 years', '-13 years')->format('Y-m-d'),
             'kelas' => $kelas,
             'paket' => Student::paketForKelas($kelas),
