@@ -43,8 +43,8 @@ class StudentRequest extends FormRequest
             'tanggal_lahir' => ['required', 'date', 'before_or_equal:today'],
             'alamat' => ['nullable', 'string', 'max:500'],
             'telepon' => ['nullable', 'regex:/^[0-9+\-\s()]{6,25}$/'],
-            'nama_ayah' => ['nullable', 'string', 'max:150'],
-            'nama_ibu' => ['nullable', 'string', 'max:150'],
+            'nama_ayah' => ['required', 'string', 'max:150'],
+            'nama_ibu' => ['required', 'string', 'max:150'],
             'nama_wali' => ['nullable', 'string', 'max:150'],
             'asal_sekolah' => ['nullable', 'string', 'max:150'],
             // paket TIDAK diterima dari form; selalu diturunkan dari kelas

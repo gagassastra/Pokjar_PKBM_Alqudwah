@@ -7,6 +7,6 @@
 <x-input name="tanggal_lahir" type="date" label="Tanggal lahir" :value="$student->tanggal_lahir?->format('Y-m-d')" required :max="now()->toDateString()" :hint="($public ?? false) ? null : 'Menentukan hitungan pendapatan (usia < '.\App\Models\Student::revenueMaxAge().' tahun)'" />
 <x-input name="telepon" label="Nomor telepon / WhatsApp" :value="$student->telepon" inputmode="tel" maxlength="25" />
 <x-textarea name="alamat" label="Alamat" :value="$student->alamat" class="sm:col-span-2 lg:col-span-3" maxlength="500" />
-<x-input name="nama_ayah" label="Nama ayah" :value="$student->nama_ayah" maxlength="150" />
-<x-input name="nama_ibu" label="Nama ibu" :value="$student->nama_ibu" maxlength="150" />
+<x-input name="nama_ayah" label="Nama ayah" :value="$student->nama_ayah" required maxlength="150" />
+<x-input name="nama_ibu" label="Nama ibu" :value="$student->nama_ibu" required maxlength="150" />
 <x-input name="nama_wali" label="Nama wali" :value="$student->nama_wali" maxlength="150" />

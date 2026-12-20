@@ -39,6 +39,8 @@ class PublicRegistrationTest extends TestCase
             'jenis_kelamin' => 'L',
             'tempat_lahir' => 'Bogor',
             'tanggal_lahir' => '2008-03-15',
+            'nama_ayah' => 'Hasan',
+            'nama_ibu' => 'Siti',
             'kelas' => 8,
             'tahun_ajaran' => '2025/2026',
             'telepon' => '081234567890',
@@ -68,6 +70,8 @@ class PublicRegistrationTest extends TestCase
             'jenis_kelamin' => 'P',
             'tempat_lahir' => 'Bandung',
             'tanggal_lahir' => '2006-07-21',
+            'nama_ayah' => 'Budi',
+            'nama_ibu' => 'Ratna',
             'kelas' => 11,
             'tahun_ajaran' => '2025/2026',
             'documents' => [
@@ -92,7 +96,7 @@ class PublicRegistrationTest extends TestCase
     {
         $this->from('/')->post('/pendaftaran', [])
             ->assertRedirect('/')
-            ->assertSessionHasErrors(['nama', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir', 'kelas', 'tahun_ajaran']);
+            ->assertSessionHasErrors(['nama', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir', 'nama_ayah', 'nama_ibu', 'kelas', 'tahun_ajaran']);
 
         $php = UploadedFile::fake()->createWithContent('shell.php', '<?php echo 1;');
         $this->from('/')->post('/pendaftaran', [
@@ -100,6 +104,8 @@ class PublicRegistrationTest extends TestCase
             'jenis_kelamin' => 'L',
             'tempat_lahir' => 'Depok',
             'tanggal_lahir' => '2009-01-10',
+            'nama_ayah' => 'Dedi',
+            'nama_ibu' => 'Maya',
             'kelas' => 7,
             'tahun_ajaran' => '2025/2026',
             'documents' => ['akta' => $php],

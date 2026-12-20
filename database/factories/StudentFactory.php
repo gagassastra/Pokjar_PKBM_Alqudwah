@@ -19,6 +19,8 @@ class StudentFactory extends Factory
             'jenis_kelamin' => fake()->randomElement(['L', 'P']),
             'tempat_lahir' => fake()->city(),
             'tanggal_lahir' => fake()->dateTimeBetween('-22 years', '-13 years')->format('Y-m-d'),
+            'nama_ayah' => fake()->name('male'),
+            'nama_ibu' => fake()->name('female'),
             'kelas' => $kelas,
             'paket' => Student::paketForKelas($kelas),
             'tahun_ajaran' => '2025/2026',

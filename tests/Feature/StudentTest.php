@@ -18,6 +18,7 @@ class StudentTest extends TestCase
         return array_merge([
             'nama' => 'Siti Aminah', 'jenis_kelamin' => 'P', 'kelas' => 8, 'tahun_ajaran' => '2025/2026', 'status' => 'aktif',
             'nisn' => '1234567890', 'nik' => '3201234567890001', 'tempat_lahir' => 'Bogor', 'tanggal_lahir' => '2010-05-10',
+            'nama_ayah' => 'Ahmad', 'nama_ibu' => 'Aminah',
         ], $over);
     }
 
@@ -46,8 +47,8 @@ class StudentTest extends TestCase
     public function test_validation(): void
     {
         $this->actingAs(User::factory()->create());
-        $this->post('/siswa', [])->assertSessionHasErrors(['nama', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir', 'kelas', 'tahun_ajaran', 'status']);
-        $this->post('/siswa', $this->payload(['tempat_lahir' => '   ', 'tanggal_lahir' => '']))->assertSessionHasErrors(['tempat_lahir', 'tanggal_lahir']);
+        $this->post('/siswa', [])->assertSessionHasErrors(['nama', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir', 'nama_ayah', 'nama_ibu', 'kelas', 'tahun_ajaran', 'status']);
+        $this->post('/siswa', $this->payload(['tempat_lahir' => '   ', 'tanggal_lahir' => '', 'nama_ayah' => '   ', 'nama_ibu' => '']))->assertSessionHasErrors(['tempat_lahir', 'tanggal_lahir', 'nama_ayah', 'nama_ibu']);
         $this->post('/siswa', $this->payload(['kelas' => 6]))->assertSessionHasErrors('kelas');
         $this->post('/siswa', $this->payload(['nisn' => '123']))->assertSessionHasErrors('nisn');
         $this->post('/siswa', $this->payload(['tahun_ajaran' => '2025/2030']))->assertSessionHasErrors('tahun_ajaran');
@@ -56,8 +57,8 @@ class StudentTest extends TestCase
         $this->post('/siswa', $this->payload(['nama' => 'Lain']))->assertSessionHasErrors(['nisn', 'nik']);
 
         $existing = Student::firstOrFail();
-        $this->put("/siswa/{$existing->id}", $this->payload(['tempat_lahir' => '', 'tanggal_lahir' => null]))
-            ->assertSessionHasErrors(['tempat_lahir', 'tanggal_lahir']);
+        $this->put("/siswa/{$existing->id}", $this->payload(['tempat_lahir' => '', 'tanggal_lahir' => null, 'nama_ayah' => '', 'nama_ibu' => null]))
+            ->assertSessionHasErrors(['tempat_lahir', 'tanggal_lahir', 'nama_ayah', 'nama_ibu']);
     }
 
     public function test_edit_and_view_detail(): void
