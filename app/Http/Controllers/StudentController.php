@@ -11,28 +11,18 @@ use Illuminate\Support\Str;
 
 class StudentController extends Controller
 {
-    private const SORTS = ['nama', 'nis', 'kelas', 'paket', 'status', 'tahun_ajaran', 'created_at'];
-
     public function __construct(private DocumentService $docs) {}
 
     public function index(Request $request)
     {
-        $sort = in_array($request->query('sort'), self::SORTS, true) ? $request->query('sort') : 'nama';
-        $dir = $request->query('dir') === 'desc' ? 'desc' : 'asc';
+        $filters = $request->query();
+        [$sort, $dir] = Student::resolveSort($filters);
         $perPage = in_array((int) $request->query('per_page'), [10, 25, 50, 100], true) ? (int) $request->query('per_page') : 15;
 
         $students = Student::query()
             ->withDocCount()
             ->with('mark')
-            ->search($request->query('q'))
-            ->when(in_array($request->query('paket'), ['B', 'C'], true), fn ($q) => $q->where('paket', $request->query('paket')))
-            ->when(in_array((int) $request->query('kelas'), Student::kelasOptions(), true), fn ($q) => $q->where('kelas', (int) $request->query('kelas')))
-            ->when(array_key_exists((string) $request->query('status'), Student::STATUSES), fn ($q) => $q->where('status', $request->query('status')))
-            ->when($request->query('tahun_ajaran'), fn ($q, $v) => $q->where('tahun_ajaran', $v))
-            ->when($request->boolean('marked'), fn ($q) => $q->whereHas('mark'))
-            ->docStatus($request->query('doc'))
-            ->orderBy($sort, $dir)
-            ->orderBy('id')
+            ->applyFilters($filters)
             ->paginate($perPage)
             ->withQueryString();
 
@@ -120,11 +110,7 @@ class StudentController extends Controller
         $data = $request->validated();
         unset($data['paket'], $data['documents']); // paket ditentukan oleh kelas; dokumen ditangani oleh DocumentService
 
-        if ($data['status'] === 'lulus') {
-            $data['tahun_lulus'] = $student?->tahun_lulus ?: $data['tahun_ajaran'];
-        } else {
-            $data['tahun_lulus'] = null;
-        }
+        $data['tahun_lulus'] = Student::resolveGraduationYear($data['status'], $data['tahun_ajaran'], $student?->tahun_lulus);
 
         return $data;
     }

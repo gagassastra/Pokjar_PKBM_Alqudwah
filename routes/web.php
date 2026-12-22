@@ -8,6 +8,7 @@ use App\Http\Controllers\PublicStudentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentDocumentController;
+use App\Http\Controllers\StudentImportExportController;
 use App\Http\Controllers\StudentMarkController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,13 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::put('/akun/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 
     // Siswa (administrator & petugas)
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/siswa/export', [StudentImportExportController::class, 'export'])->name('students.export');
+        Route::get('/siswa/import', [StudentImportExportController::class, 'showImport'])->name('students.import.form');
+        Route::get('/siswa/import/template', [StudentImportExportController::class, 'template'])->name('students.import.template');
+        Route::post('/siswa/import', [StudentImportExportController::class, 'import'])->name('students.import');
+    });
+
     Route::get('/siswa/{student}/cetak', [StudentController::class, 'print'])->name('students.print');
     Route::get('/siswa/{student}/pdf', [StudentController::class, 'pdf'])->name('students.pdf');
     Route::post('/siswa/{student}/tandai', [StudentMarkController::class, 'toggle'])->name('students.mark');

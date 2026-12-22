@@ -19,6 +19,8 @@ class Student extends Model
         'lulus' => 'Lulus',
     ];
 
+    public const SORTABLE_COLUMNS = ['nama', 'nis', 'kelas', 'paket', 'status', 'tahun_ajaran', 'created_at'];
+
     protected $fillable = [
         'nis', 'nisn', 'nik', 'nama', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir',
         'alamat', 'telepon', 'nama_ayah', 'nama_ibu', 'nama_wali', 'asal_sekolah',
@@ -46,6 +48,20 @@ class Student extends Model
     public static function paketForKelas(int $kelas): string
     {
         return $kelas <= 9 ? 'B' : 'C';
+    }
+
+    public static function resolveGraduationYear(string $status, string $tahunAjaran, ?string $tahunLulus = null): ?string
+    {
+        return $status === 'lulus' ? ($tahunLulus ?: $tahunAjaran) : null;
+    }
+
+    /** @return array{0: string, 1: string} */
+    public static function resolveSort(array $filters): array
+    {
+        $sort = in_array($filters['sort'] ?? null, self::SORTABLE_COLUMNS, true) ? $filters['sort'] : 'nama';
+        $dir = ($filters['dir'] ?? null) === 'desc' ? 'desc' : 'asc';
+
+        return [$sort, $dir];
     }
 
     public static function kelasOptions(): array
@@ -152,6 +168,21 @@ class Student extends Model
     public function scopeWithDocCount(Builder $q): Builder
     {
         return $q->withCount(['documents as required_docs_count' => fn ($d) => $d->whereIn('type', self::requiredDocTypes())]);
+    }
+
+    public function scopeApplyFilters(Builder $q, array $filters): Builder
+    {
+        [$sort, $dir] = self::resolveSort($filters);
+
+        return $q->search($filters['q'] ?? null)
+            ->when(in_array($filters['paket'] ?? null, ['B', 'C'], true), fn ($x) => $x->where('paket', $filters['paket']))
+            ->when(in_array((int) ($filters['kelas'] ?? 0), self::kelasOptions(), true), fn ($x) => $x->where('kelas', (int) $filters['kelas']))
+            ->when(array_key_exists((string) ($filters['status'] ?? ''), self::STATUSES), fn ($x) => $x->where('status', $filters['status']))
+            ->when(filled($filters['tahun_ajaran'] ?? null), fn ($x) => $x->where('tahun_ajaran', $filters['tahun_ajaran']))
+            ->when(filter_var($filters['marked'] ?? false, FILTER_VALIDATE_BOOL), fn ($x) => $x->whereHas('mark'))
+            ->docStatus($filters['doc'] ?? null)
+            ->orderBy($sort, $dir)
+            ->orderBy('id');
     }
 
     public static function requiredDocTypes(): array

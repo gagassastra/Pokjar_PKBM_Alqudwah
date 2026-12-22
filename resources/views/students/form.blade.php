@@ -7,6 +7,9 @@
 @section('content')
 <x-page-header :title="$editing ? 'Edit Data Siswa' : 'Tambah Siswa'" :subtitle="$editing ? $student->nama : 'Isi data siswa dengan lengkap dan benar.'">
     <x-slot:actions>
+        @if (! $editing && auth()->user()->isAdmin())
+            <a href="{{ route('students.import.form') }}" class="btn-secondary"><x-icon name="upload" class="h-4 w-4" /> Import Excel</a>
+        @endif
         <a href="{{ $editing ? route('students.show', $student) : route('students.index') }}" class="btn-secondary"><x-icon name="back" class="h-4 w-4" /> Kembali</a>
     </x-slot:actions>
 </x-page-header>

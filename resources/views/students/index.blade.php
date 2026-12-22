@@ -10,11 +10,19 @@
         return new \Illuminate\Support\HtmlString('<a href="'.e($url).'" class="inline-flex items-center gap-1 hover:text-navy-800">'.e($label).' <span class="text-blue-600">'.$arrow.'</span></a>');
     };
     $hasFilter = request()->hasAny(['q', 'paket', 'kelas', 'status', 'doc', 'tahun_ajaran', 'marked']);
+    $exportQuery = array_filter(
+        request()->only(['q', 'paket', 'kelas', 'status', 'doc', 'tahun_ajaran', 'marked', 'sort', 'dir']),
+        fn ($v) => filled($v)
+    );
 @endphp
 
 <x-page-header :title="request()->boolean('marked') ? 'Siswa Ditandai' : 'Data Siswa'" subtitle="Kelola identitas, pendidikan, dan administrasi siswa.">
     <x-slot:actions>
         <a href="{{ route('reports.index') }}" class="btn-secondary"><x-icon name="chart" class="h-4 w-4" /> Laporan</a>
+        @if ($isAdmin)
+            <a href="{{ route('students.export', $exportQuery) }}" class="btn-success" title="Export data siswa sesuai filter aktif ke Excel"><x-icon name="download" class="h-4 w-4" /> Export Excel</a>
+            <a href="{{ route('students.import.form') }}" class="btn-secondary"><x-icon name="upload" class="h-4 w-4" /> Import Excel</a>
+        @endif
         <a href="{{ route('students.create') }}" class="btn-primary"><x-icon name="plus" class="h-4 w-4" /> Tambah Siswa</a>
     </x-slot:actions>
 </x-page-header>
